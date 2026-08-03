@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  admin
+  manager
+  user
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  role      Role     @default(user)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  team      Team?    @relation("TeamManager")
+}
+
+model Team {
+  id               Int               @id
+  plTeam           String
+  name             String
+  managerId        String?           @unique
+  manager          User?             @relation("TeamManager", fields: [managerId], references: [id])
+  players          Player[]
+  gameweekSettings GameweekSetting[]
+}
+
+model Player {
+  id      Int  @id @default(autoincrement())
+  entryId Int
+  teamId  Int
+  team    Team @relation(fields: [teamId], references: [id])
+
+  @@unique([entryId, teamId])
+}
+
+model GameweekSetting {
+  id          Int    @id @default(autoincrement())
+  teamId      Int
+  event       Int
+  benchIds    Int[]
+  captainId   Int
+  team        Team   @relation(fields: [teamId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([teamId, event])
+}
