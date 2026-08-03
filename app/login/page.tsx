@@ -132,7 +132,7 @@ export default function LoginPage() {
 
         <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '13px' }}>
           <Link href="/team_h2h" style={{ color: '#8c8c8c', textDecoration: 'none' }}>
-            ← 返回面板
+            ← 返回主页
           </Link>
         </div>
       </div>

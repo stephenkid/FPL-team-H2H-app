@@ -192,7 +192,7 @@ export default function MyTeamPage() {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '16px' }}>
         <div style={{ color: '#ff4d4f' }}>{error}</div>
-        <Link href="/team_h2h" style={{ color: '#1890ff', textDecoration: 'none' }}>← 返回面板</Link>
+        <Link href="/team_h2h" style={{ color: '#1890ff', textDecoration: 'none' }}>← 返回主页</Link>
       </div>
     )
   }
@@ -216,7 +216,7 @@ export default function MyTeamPage() {
               每轮设置
             </Link>
             <Link href="/team_h2h" style={{ color: '#8c8c8c', textDecoration: 'none' }}>
-              ← 面板
+              ← 返回主页
             </Link>
           </div>
         </div>

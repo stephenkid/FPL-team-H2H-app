@@ -125,7 +125,7 @@ export default function AdminPage() {
               球队管理
             </Link>
             <Link href="/team_h2h" style={{ color: '#8c8c8c', textDecoration: 'none', fontSize: '14px' }}>
-              ← 返回面板
+              ← 返回主页
             </Link>
           </div>
         </div>

@@ -65,7 +65,7 @@ export default function UserNav() {
             </Link>
           )}
           <Link href="/change-password" style={{ color: '#8c8c8c', textDecoration: 'none' }}>
-            改密码
+            修改密码
           </Link>
           <button
             onClick={() => signOut({ redirect: false }).then(() => { window.location.href = '/team_h2h' })}
