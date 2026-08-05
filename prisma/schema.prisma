@@ -55,3 +55,36 @@ model GameweekSetting {
 
   @@unique([teamId, event])
 }
+
+model TeamMatchResult {
+  id          Int      @id @default(autoincrement())
+  event       Int
+  homeTeamId  Int
+  awayTeamId  Int
+  homeScore   Int
+  awayScore   Int
+  createdAt   DateTime @default(now())
+
+  @@unique([event, homeTeamId, awayTeamId])
+}
+
+model IndividualMatchResult {
+  id                Int      @id @default(autoincrement())
+  event             Int
+  homeTeamId        Int
+  awayTeamId        Int
+  homeMatchupPoints Int
+  awayMatchupPoints Int
+  homeWins          Int
+  awayWins          Int
+  draws             Int
+  homeBonusPoints   Int
+  awayBonusPoints   Int
+  homeTotalPoints   Int
+  awayTotalPoints   Int
+  matchups          Json
+  rankings          Json
+  createdAt         DateTime @default(now())
+
+  @@unique([event, homeTeamId, awayTeamId])
+}

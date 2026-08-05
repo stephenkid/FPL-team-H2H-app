@@ -85,6 +85,25 @@ export default function Tab() {
             >
                 最佳
             </NativeRadio.Button>
+            <NativeRadio.Button
+                value="individual"
+                style={{
+                    border: 'none',
+                    boxShadow: mode === 'individual' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
+                    borderRadius: '4px',
+                    padding: '2px 6px',
+                    backgroundColor: mode === 'individual' ? '#ffffff' : 'transparent',
+                    color: mode === 'individual' ? '#1890ff' : '#666',
+                    fontWeight: mode === 'individual' ? '600' : '400',
+                    transition: 'all 0.3s',
+                    fontSize: '12px',
+                    height: '24px',
+                    display: 'flex',
+                    alignItems: 'center'
+                }}
+            >
+                个人赛
+            </NativeRadio.Button>
         </NativeRadio.Group>
     )
 }

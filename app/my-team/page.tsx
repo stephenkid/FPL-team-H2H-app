@@ -125,7 +125,7 @@ export default function MyTeamPage() {
   }
 
   const addPlayer = () => {
-    if (entryIds.length >= 12) return
+    if (entryIds.length >= 10) return
     setEntryIds([...entryIds, ''])
   }
 
@@ -145,8 +145,8 @@ export default function MyTeamPage() {
       return
     }
 
-    if (ids.length > 12) {
-      setError('最多 12 名队员')
+    if (ids.length > 10) {
+      setError('最多 10 名队员')
       return
     }
 
@@ -284,7 +284,7 @@ export default function MyTeamPage() {
         <div style={{ marginBottom: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <div style={{ fontSize: '14px', fontWeight: '500', color: '#595959' }}>
-              队员 ({entryIds.filter((id) => id && parseInt(id) > 0).length}/12)
+              队员 ({entryIds.filter((id) => id && parseInt(id) > 0).length}/10)
             </div>
             {!isEditing ? (
               <button
@@ -357,7 +357,7 @@ export default function MyTeamPage() {
             // Edit mode - show inputs with remove buttons
             <div>
               <div style={{ fontSize: '12px', color: '#8c8c8c', marginBottom: '12px' }}>
-                每位队员的 FPL Entry ID 可在其 FPL 主页 URL 中找到（最多 12 人）
+                每位队员的 FPL Entry ID 可在其 FPL 主页 URL 中找到（最多 10 人）
               </div>
 
               {entryIds.map((id, index) => {

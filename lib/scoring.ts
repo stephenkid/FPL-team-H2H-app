@@ -2,12 +2,12 @@
  * Team H2H Scoring Logic
  *
  * Rules:
- * - Each team has 12 players (FPL managers)
- * - Each gameweek: 3 players are benched (don't score), 9 play
- * - 1 of the 9 starters is captain (score doubled)
- * - Total = sum of 8 starters' scores + captain's score × 2
+ * - Each team has 10 players (FPL managers)
+ * - Each gameweek: 3 players are benched (don't score), 7 play
+ * - 1 of the 7 starters is captain (score doubled)
+ * - Total = sum of 6 starters' scores + captain's score × 2
  * - If no setting for a GW, inherit from previous GW
- * - If never set, all 12 play with no captain bonus (legacy mode)
+ * - If never set, all 10 play with no captain bonus (legacy mode)
  */
 
 export interface PlayerScore {

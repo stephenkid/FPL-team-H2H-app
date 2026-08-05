@@ -49,8 +49,8 @@ export async function PUT(req: NextRequest) {
 
   const { entryIds } = await req.json()
 
-  if (!Array.isArray(entryIds) || entryIds.length === 0 || entryIds.length > 12) {
-    return NextResponse.json({ error: '队员数量需在 1-12 之间' }, { status: 400 })
+  if (!Array.isArray(entryIds) || entryIds.length === 0 || entryIds.length > 10) {
+    return NextResponse.json({ error: '队员数量需在 1-10 之间' }, { status: 400 })
   }
 
   // Validate all are positive integers
