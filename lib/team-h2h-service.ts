@@ -1,5 +1,6 @@
 import { TEAM_H2H_CONFIG } from './team-h2h-config'
 import { prisma } from './prisma'
+import { injectMockLeagueData } from './mock-data'
 import {
   fetchBootstrap,
   fetchEntry,
@@ -37,6 +38,29 @@ function getConfiguredEntryIdsFromTeams(teamInfos: Array<{ players: Array<{ id: 
 }
 
 export async function getTeamH2HPageData() {
+  // TEMPORARY: use mock data for UI testing when USE_MOCK=true
+  if (process.env.USE_MOCK === 'true') {
+    const { team_infos } = await getTeamInfosFromDB()
+    const mock = injectMockLeagueData()
+    return {
+      team_infos: team_infos.length > 0 ? team_infos : TEAM_H2H_CONFIG.team_infos,
+      fixtures: TEAM_H2H_CONFIG.fixtures,
+      fixtures_real: TEAM_H2H_CONFIG.fixtures.map((f) => ({
+        event: f.event,
+        list: f.list.map((m) => ({ ...m, finished: f.event <= 5 })),
+      })),
+      select_round: mock.select_round,
+      league_data: mock.data,
+      challenge_team_data: mock.challenge_team_data,
+      currentEvent: mock.currentEvent,
+      nextEvent: 7,
+      currentEventStatus: 'live',
+      lastFinishedEvent: mock.lastFinishedEvent,
+      bootstrap: null,
+      unavailableEntryIds: [],
+    }
+  }
+
   const { team_infos } = await getTeamInfosFromDB()
 
   const [bootstrap, officialFixtures, leagueResult] = await Promise.all([

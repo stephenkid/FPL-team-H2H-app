@@ -8,7 +8,6 @@ import Tab from './components/Tab'
 import Gameweek from './components/Gameweek'
 import LeagueTable from './components/LeagueTable'
 import Top from './components/Top'
-import IndividualFixture from './components/IndividualFixture'
 import IndividualLeagueTable from './components/IndividualLeagueTable'
 import UserNav from '../components/UserNav'
 import { useTeamH2HController } from './controller'
@@ -70,13 +69,8 @@ export default function TeamH2HView({ controller }: TeamH2HViewProps) {
                     <div style={{ minHeight: '500px' }}>
                         {state.select_tab === 'fixture' && <Fixture />}
                         {state.select_tab === 'table' && <LeagueTable />}
+                        {state.select_tab === 'individual' && <IndividualLeagueTable />}
                         {state.select_tab === 'top' && <Top />}
-                        {state.select_tab === 'individual' && (
-                            <>
-                                <IndividualFixture />
-                                <IndividualLeagueTable />
-                            </>
-                        )}
                     </div>
                 </div>
             </div>

@@ -15,6 +15,21 @@ export default function Tab() {
         })
     }
 
+    const tabStyle = (value: string) => ({
+        border: 'none',
+        boxShadow: mode === value ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
+        borderRadius: '4px',
+        padding: '2px 6px',
+        backgroundColor: mode === value ? '#ffffff' : 'transparent',
+        color: mode === value ? '#1890ff' : '#666',
+        fontWeight: mode === value ? '600' : '400',
+        transition: 'all 0.3s',
+        fontSize: '12px',
+        height: '24px',
+        display: 'flex',
+        alignItems: 'center'
+    })
+
     return (
         <NativeRadio.Group
             onChange={handleModeChange}
@@ -28,81 +43,17 @@ export default function Tab() {
                 flexShrink: 0
             }}
         >
-            <NativeRadio.Button
-                value="fixture"
-                style={{
-                    border: 'none',
-                    boxShadow: mode === 'fixture' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
-                    borderRadius: '4px',
-                    padding: '2px 6px',
-                    backgroundColor: mode === 'fixture' ? '#ffffff' : 'transparent',
-                    color: mode === 'fixture' ? '#1890ff' : '#666',
-                    fontWeight: mode === 'fixture' ? '600' : '400',
-                    transition: 'all 0.3s',
-                    fontSize: '12px',
-                    height: '24px',
-                    display: 'flex',
-                    alignItems: 'center'
-                }}
-            >
+            <NativeRadio.Button value="fixture" style={tabStyle('fixture')}>
                 对阵
             </NativeRadio.Button>
-            <NativeRadio.Button
-                value="table"
-                style={{
-                    border: 'none',
-                    boxShadow: mode === 'table' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
-                    borderRadius: '4px',
-                    padding: '2px 6px',
-                    backgroundColor: mode === 'table' ? '#ffffff' : 'transparent',
-                    color: mode === 'table' ? '#1890ff' : '#666',
-                    fontWeight: mode === 'table' ? '600' : '400',
-                    transition: 'all 0.3s',
-                    fontSize: '12px',
-                    height: '24px',
-                    display: 'flex',
-                    alignItems: 'center'
-                }}
-            >
-                积分榜
+            <NativeRadio.Button value="table" style={tabStyle('table')}>
+                团体赛积分
             </NativeRadio.Button>
-            <NativeRadio.Button
-                value="top"
-                style={{
-                    border: 'none',
-                    boxShadow: mode === 'top' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
-                    borderRadius: '4px',
-                    padding: '2px 6px',
-                    backgroundColor: mode === 'top' ? '#ffffff' : 'transparent',
-                    color: mode === 'top' ? '#1890ff' : '#666',
-                    fontWeight: mode === 'top' ? '600' : '400',
-                    transition: 'all 0.3s',
-                    fontSize: '12px',
-                    height: '24px',
-                    display: 'flex',
-                    alignItems: 'center'
-                }}
-            >
+            <NativeRadio.Button value="individual" style={tabStyle('individual')}>
+                个人赛积分
+            </NativeRadio.Button>
+            <NativeRadio.Button value="top" style={tabStyle('top')}>
                 最佳
-            </NativeRadio.Button>
-            <NativeRadio.Button
-                value="individual"
-                style={{
-                    border: 'none',
-                    boxShadow: mode === 'individual' ? '0 1px 2px rgba(0,0,0,0.1)' : 'none',
-                    borderRadius: '4px',
-                    padding: '2px 6px',
-                    backgroundColor: mode === 'individual' ? '#ffffff' : 'transparent',
-                    color: mode === 'individual' ? '#1890ff' : '#666',
-                    fontWeight: mode === 'individual' ? '600' : '400',
-                    transition: 'all 0.3s',
-                    fontSize: '12px',
-                    height: '24px',
-                    display: 'flex',
-                    alignItems: 'center'
-                }}
-            >
-                个人赛
             </NativeRadio.Button>
         </NativeRadio.Group>
     )

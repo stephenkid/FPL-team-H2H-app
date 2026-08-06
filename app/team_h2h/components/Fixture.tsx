@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { NativeTable, NativeSpin, NativeButton, NativeModal } from '../../components/NativeComponents'
 import { useModelState, useCtrl } from '../context'
 import { calculateTeamScore } from '../../../lib/scoring'
+import { rankPlayers, calculateIndividualFixtureResult, PlayerNetPoints } from '../../../lib/individual-scoring'
 import styles from './Fixture.module.css'
 
 export const modifiedLeaguePlayers = (team_players_data, team, event) => {
@@ -32,6 +33,8 @@ export default function Fixture() {
     const [isShowManagerModal, setIsShowManagerModal] = useState(false)
     const [modalInfo, setModalInfo] = useState()
     const [managerModal, setManagerModal] = useState()
+    const [expandedTeam, setExpandedTeam] = useState<number | null>(null)
+    const [expandedIndiv, setExpandedIndiv] = useState<number | null>(null)
 
     // Ensure fixtures are loaded
     if (
@@ -409,6 +412,8 @@ export default function Fixture() {
                   Away: away_team_name,
                   Home_team: home_team,
                   Away_team: away_team,
+                  Home_team_id: team_h,
+                  Away_team_id: team_a,
               }
             : select_round <= lastFinishedEvent
             ? {
@@ -419,6 +424,8 @@ export default function Fixture() {
                   Away: away_team_name,
                   Home_team: home_team,
                   Away_team: away_team,
+                  Home_team_id: team_h,
+                  Away_team_id: team_a,
               }
             : {
                   key: index,
@@ -429,6 +436,8 @@ export default function Fixture() {
                   Away: away_team_name,
                   Home_team: home_team,
                   Away_team: away_team,
+                  Home_team_id: team_h,
+                  Away_team_id: team_a,
               }
     })
 
@@ -445,7 +454,27 @@ export default function Fixture() {
                 }}>
                     球队对阵
                 </div>
-                <NativeTable columns={columns} dataSource={dataSource} pagination={false} size="small" />
+                {/* Header row */}
+                <div style={{ display: 'flex', alignItems: 'center', padding: '4px 10px', gap: '6px', fontSize: '12px', color: '#8c8c8c', borderBottom: '1px solid #f0f0f0', marginBottom: '4px' }}>
+                    <div style={{ flex: 1 }}>Home</div>
+                    <div style={{ flex: 1, textAlign: 'right' }}>Away</div>
+                    <div style={{ width: '36px', textAlign: 'center' }}>团体赛</div>
+                    <div style={{ width: '36px', textAlign: 'center' }}>个人赛</div>
+                </div>
+                {dataSource.map((record, index) => (
+                    <FixtureRow
+                        key={index}
+                        record={record}
+                        index={index}
+                        columns={columns}
+                        selectRound={select_round}
+                        leagueData={league_data}
+                        expandedTeam={expandedTeam}
+                        setExpandedTeam={setExpandedTeam}
+                        expandedIndiv={expandedIndiv}
+                        setExpandedIndiv={setExpandedIndiv}
+                    />
+                ))}
             </div>
             <ChallengeTeamList />
             <SquadDiff
@@ -459,6 +488,313 @@ export default function Fixture() {
                 managerModal={managerModal}
                 setManagerModal={setManagerModal}
             />
+        </div>
+    )
+}
+
+function FixtureRow({ record, index, columns, selectRound, leagueData, expandedTeam, setExpandedTeam, expandedIndiv, setExpandedIndiv }) {
+    const isTeamExpanded = expandedTeam === index
+    const isIndivExpanded = expandedIndiv === index
+    const [playerNames, setPlayerNames] = useState<Map<number, string>>(new Map())
+    const [namesLoaded, setNamesLoaded] = useState(false)
+
+    // Fetch player names when any panel is expanded
+    useEffect(() => {
+        if ((isTeamExpanded || isIndivExpanded) && !namesLoaded && leagueData) {
+            const homeData = leagueData.find((d) => d.id === record.Home_team_id)
+            const awayData = leagueData.find((d) => d.id === record.Away_team_id)
+            if (!homeData || !awayData) return
+
+            const allIds = [
+                ...homeData.players.map((p) => p.id),
+                ...awayData.players.map((p) => p.id),
+            ]
+
+            fetch('/api/team-h2h/entries-batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: allIds }),
+            })
+                .then((res) => res.ok ? res.json() : [])
+                .then((results) => {
+                    const map = new Map<number, string>()
+                    results.forEach((entry: any) => {
+                        if (entry.name) map.set(entry.id, entry.name)
+                    })
+                    setPlayerNames(map)
+                    setNamesLoaded(true)
+                })
+                .catch(() => setNamesLoaded(true))
+        }
+    }, [isTeamExpanded, isIndivExpanded, namesLoaded, leagueData, record])
+
+    return (
+        <div style={{ marginBottom: '4px', border: '1px solid #f0f0f0', borderRadius: '8px', overflow: 'hidden' }}>
+            {/* Main row */}
+            <div style={{ display: 'flex', alignItems: 'center', padding: '8px 10px', gap: '6px' }}>
+                <div style={{ flex: 1, fontWeight: '600', fontSize: '14px' }}>
+                    {record.Home}
+                    {record.Score_Home !== undefined && (
+                        <span style={{
+                            marginLeft: '6px',
+                            fontWeight: '600',
+                            fontSize: '13px',
+                            color: record.Score_Home > record.Score_Away ? '#52c41a' : record.Score_Home < record.Score_Away ? '#ff4d4f' : '#faad14',
+                        }}>
+                            {record.Score_Home}
+                        </span>
+                    )}
+                </div>
+                <span style={{ color: '#bfbfbf', fontSize: '12px' }}>vs</span>
+                <div style={{ flex: 1, textAlign: 'right', fontWeight: '600', fontSize: '14px' }}>
+                    {record.Score_Away !== undefined && (
+                        <span style={{
+                            marginRight: '6px',
+                            fontWeight: '600',
+                            fontSize: '13px',
+                            color: record.Score_Away > record.Score_Home ? '#52c41a' : record.Score_Away < record.Score_Home ? '#ff4d4f' : '#faad14',
+                        }}>
+                            {record.Score_Away}
+                        </span>
+                    )}
+                    {record.Away}
+                </div>
+                {/* Toggle buttons */}
+                <button
+                    onClick={() => setExpandedTeam(isTeamExpanded ? null : index)}
+                    style={{
+                        width: '36px',
+                        padding: '3px 0',
+                        fontSize: '11px',
+                        border: `1px solid ${isTeamExpanded ? '#1890ff' : '#d9d9d9'}`,
+                        borderRadius: '3px',
+                        backgroundColor: isTeamExpanded ? '#e6f7ff' : '#fff',
+                        color: isTeamExpanded ? '#1890ff' : '#8c8c8c',
+                        cursor: 'pointer',
+                        textAlign: 'center',
+                    }}
+                >
+                    {isTeamExpanded ? '▲' : '▼'}
+                </button>
+                <button
+                    onClick={() => setExpandedIndiv(isIndivExpanded ? null : index)}
+                    style={{
+                        width: '36px',
+                        padding: '3px 0',
+                        fontSize: '11px',
+                        border: `1px solid ${isIndivExpanded ? '#722ed1' : '#d9d9d9'}`,
+                        borderRadius: '3px',
+                        backgroundColor: isIndivExpanded ? '#f9f0ff' : '#fff',
+                        color: isIndivExpanded ? '#722ed1' : '#8c8c8c',
+                        cursor: 'pointer',
+                        textAlign: 'center',
+                    }}
+                >
+                    {isIndivExpanded ? '▲' : '▼'}
+                </button>
+            </div>
+
+            {/* Team detail expand */}
+            {isTeamExpanded && (
+                <TeamDetailPanel record={record} playerNames={playerNames} />
+            )}
+
+            {/* Individual detail expand */}
+            {isIndivExpanded && (
+                <IndividualDetailPanel
+                    teamH={record.Home_team_id}
+                    teamA={record.Away_team_id}
+                    selectRound={selectRound}
+                    leagueData={leagueData}
+                    homeName={record.Home}
+                    awayName={record.Away}
+                    playerNames={playerNames}
+                />
+            )}
+        </div>
+    )
+}
+
+function TeamDetailPanel({ record, playerNames }) {
+    const { league_data, select_round, gameweekSettings } = useModelState()
+
+    if (!league_data || !select_round) {
+        return <div style={{ padding: '10px 12px', fontSize: '13px', color: '#8c8c8c' }}>暂无详情</div>
+    }
+
+    const homeTeamId = record.Home_team_id
+    const awayTeamId = record.Away_team_id
+
+    const homeSetting = gameweekSettings?.find((s) => s.teamId === homeTeamId)
+    const awaySetting = gameweekSettings?.find((s) => s.teamId === awayTeamId)
+
+    const homeData = league_data.find((d) => d.id === homeTeamId)
+    const awayData = league_data.find((d) => d.id === awayTeamId)
+
+    if (!homeData || !awayData) {
+        return <div style={{ padding: '10px 12px', fontSize: '13px', color: '#8c8c8c' }}>暂无详情</div>
+    }
+
+    const getTeamPlayers = (teamData, setting) => {
+        const players = teamData.players.map((p) => {
+            const gw = p.current.find((g) => g.event === select_round)
+            const netPoints = gw ? gw.points - gw.event_transfers_cost : 0
+            const isBenched = setting?.benchIds?.includes(p.id) || false
+            const isCaptain = setting?.captainId === p.id
+            return { entryId: p.id, netPoints, isBenched, isCaptain, name: playerNames.get(p.id) || `${p.id}` }
+        })
+        const captain = players.find((p) => p.isCaptain)
+        const starters = players.filter((p) => !p.isBenched && !p.isCaptain).sort((a, b) => b.netPoints - a.netPoints)
+        const bench = players.filter((p) => p.isBenched)
+        const totalScore = starters.reduce((sum, p) => sum + p.netPoints, 0) + (captain ? captain.netPoints * 2 : 0)
+        return { captain, starters, bench, totalScore }
+    }
+
+    const home = getTeamPlayers(homeData, homeSetting)
+    const away = getTeamPlayers(awayData, awaySetting)
+
+    const renderSide = (data, teamName, color) => (
+        <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: '13px', fontWeight: '600', color, marginBottom: '6px', paddingBottom: '4px', borderBottom: '1px solid #f0f0f0' }}>
+                {teamName} <span style={{ fontWeight: '400', color: '#595959' }}>({data.totalScore})</span>
+            </div>
+            {data.captain && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', fontSize: '12px' }}>
+                    <span><span style={{ backgroundColor: '#ff4d4f', color: '#fff', padding: '0 4px', borderRadius: '2px', fontSize: '10px', marginRight: '4px' }}>C</span>{data.captain.name}</span>
+                    <span style={{ fontWeight: '600', color: '#52c41a' }}>{data.captain.netPoints}×2</span>
+                </div>
+            )}
+            {data.starters.map((p) => (
+                <div key={p.entryId} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '12px', color: '#595959' }}>
+                    <span style={{ paddingLeft: '20px' }}>{p.name}</span>
+                    <span>{p.netPoints}</span>
+                </div>
+            ))}
+            {data.bench.length > 0 && (
+                <div style={{ marginTop: '4px', paddingTop: '4px', borderTop: '1px dashed #f0f0f0' }}>
+                    {data.bench.map((p) => (
+                        <div key={p.entryId} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '12px', color: '#bfbfbf' }}>
+                            <span style={{ paddingLeft: '20px' }}>{p.name} <span style={{ fontSize: '10px' }}>(替补)</span></span>
+                            <span style={{ textDecoration: 'line-through' }}>{p.netPoints}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    )
+
+    return (
+        <div style={{ padding: '10px 12px', borderTop: '1px solid #f0f0f0', backgroundColor: '#fafbfc' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span style={{ fontSize: '13px', fontWeight: '600', color: '#1890ff' }}>团体赛详情</span>
+                <span style={{ fontSize: '14px', fontWeight: '700' }}>
+                    <span style={{ color: record.Score_Home >= record.Score_Away ? '#52c41a' : '#ff4d4f' }}>{record.Score_Home}</span>
+                    <span style={{ color: '#bfbfbf', margin: '0 4px' }}>-</span>
+                    <span style={{ color: record.Score_Away >= record.Score_Home ? '#52c41a' : '#ff4d4f' }}>{record.Score_Away}</span>
+                </span>
+            </div>
+            <div style={{ display: 'flex', gap: '16px' }}>
+                {renderSide(home, record.Home, '#1890ff')}
+                {renderSide(away, record.Away, '#fa8c16')}
+            </div>
+        </div>
+    )
+}
+
+function IndividualDetailPanel({ teamH, teamA, selectRound, leagueData, homeName, awayName, playerNames }) {
+    const result = useMemo(() => {
+        if (!leagueData || !selectRound) return null
+
+        const homeData = leagueData.find((d) => d.id === teamH)
+        const awayData = leagueData.find((d) => d.id === teamA)
+        if (!homeData || !awayData) return null
+
+        const buildHistories = (teamData) =>
+            teamData.players.map((p) => {
+                const gwNetPoints = new Map<number, number>()
+                p.current.forEach((gw) => {
+                    gwNetPoints.set(gw.event, gw.points - gw.event_transfers_cost)
+                })
+                return { entryId: p.id, gwNetPoints }
+            })
+
+        const homeRanked = rankPlayers(buildHistories(homeData), selectRound)
+        const awayRanked = rankPlayers(buildHistories(awayData), selectRound)
+
+        const homeGwScores: PlayerNetPoints[] = homeData.players.map((p) => {
+            const gw = p.current.find((g) => g.event === selectRound)
+            return { entryId: p.id, netPoints: gw ? gw.points - gw.event_transfers_cost : 0 }
+        })
+        const awayGwScores: PlayerNetPoints[] = awayData.players.map((p) => {
+            const gw = p.current.find((g) => g.event === selectRound)
+            return { entryId: p.id, netPoints: gw ? gw.points - gw.event_transfers_cost : 0 }
+        })
+
+        return calculateIndividualFixtureResult(selectRound, teamH, teamA, homeRanked, awayRanked, homeGwScores, awayGwScores)
+    }, [teamH, teamA, selectRound, leagueData])
+
+    if (!result) return <div style={{ padding: '10px 12px', fontSize: '13px', color: '#8c8c8c' }}>暂无数据</div>
+
+    const getBonusLabel = (bonus: number) => {
+        if (bonus === 7) return '横扫 +7'
+        if (bonus === 2) return '7+胜 +2'
+        return ''
+    }
+
+    return (
+        <div style={{ padding: '10px 12px', borderTop: '1px solid #f0f0f0', backgroundColor: '#faf8ff' }}>
+            {/* Header: score summary */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span style={{ fontSize: '13px', fontWeight: '600', color: '#722ed1' }}>个人赛详情</span>
+                <span style={{ fontSize: '14px', fontWeight: '700' }}>
+                    <span style={{ color: result.homeTotalPoints >= result.awayTotalPoints ? '#52c41a' : '#ff4d4f' }}>{result.homeTotalPoints}</span>
+                    <span style={{ color: '#bfbfbf', margin: '0 4px' }}>-</span>
+                    <span style={{ color: result.awayTotalPoints >= result.homeTotalPoints ? '#52c41a' : '#ff4d4f' }}>{result.awayTotalPoints}</span>
+                </span>
+            </div>
+
+            {/* Score breakdown - both teams */}
+            <div style={{ fontSize: '12px', marginBottom: '6px', padding: '6px 8px', backgroundColor: '#f5f0ff', borderRadius: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px' }}>
+                    <span>胜{result.homeWins} 平{result.draws} 负{result.awayWins}</span>
+                    <span>胜{result.awayWins} 平{result.draws} 负{result.homeWins}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>基础分 {result.homeMatchupPoints} | 奖励分 {result.homeBonusPoints}{result.homeBonusPoints > 0 ? ` (${getBonusLabel(result.homeBonusPoints)})` : ''}</span>
+                    <span>基础分 {result.awayMatchupPoints} | 奖励分 {result.awayBonusPoints}{result.awayBonusPoints > 0 ? ` (${getBonusLabel(result.awayBonusPoints)})` : ''}</span>
+                </div>
+            </div>
+
+            {/* Matchup rows - color coded background */}
+            {result.matchups.map((m, i) => (
+                <div key={i} style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: '4px 6px',
+                    fontSize: '12px',
+                    borderBottom: i < result.matchups.length - 1 ? '1px solid #faf5ff' : 'none',
+                }}>
+                    <span style={{
+                        flex: 1,
+                        color: m.outcome === 'home_win' ? '#52c41a' : m.outcome === 'away_win' ? '#ff4d4f' : '#595959',
+                        fontWeight: m.outcome === 'home_win' ? '600' : '400',
+                    }}>
+                        <span style={{ color: '#8c8c8c', fontSize: '10px', marginRight: '2px' }}>#{m.rank}</span>
+                        {playerNames.get(m.homeEntryId) || m.homeEntryId}
+                        <span style={{ marginLeft: '4px', fontWeight: '600' }}>{m.homeNetPoints}</span>
+                    </span>
+                    <span style={{
+                        flex: 1,
+                        textAlign: 'right',
+                        color: m.outcome === 'away_win' ? '#52c41a' : m.outcome === 'home_win' ? '#ff4d4f' : '#595959',
+                        fontWeight: m.outcome === 'away_win' ? '600' : '400',
+                    }}>
+                        <span style={{ marginRight: '4px', fontWeight: '600' }}>{m.awayNetPoints}</span>
+                        {playerNames.get(m.awayEntryId) || m.awayEntryId}
+                        <span style={{ color: '#8c8c8c', fontSize: '10px', marginLeft: '2px' }}>#{m.rank}</span>
+                    </span>
+                </div>
+            ))}
         </div>
     )
 }

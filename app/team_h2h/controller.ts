@@ -66,9 +66,13 @@ export function useTeamH2HController(initialData?: Partial<TeamH2HState>) {
     }, [fetchApi, UPDATE_STATE])
 
     const fetchEntryInfo = useCallback(async (id: number) => {
-        let url = `/api/team-h2h/entries?id=${id}`
-        let data = await fetchApi(url)
-        return data
+        try {
+            let url = `/api/team-h2h/entries?id=${id}`
+            let data = await fetchApi(url)
+            return data
+        } catch {
+            return { id, name: `ID ${id}`, player_first_name: '', player_last_name: '' }
+        }
     }, [fetchApi])
 
     const fetchLatestEntrysPicks = useCallback(async (ids: number[]) => {
